@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Форма заказа</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--tg-theme-bg-color, #ffffff);
+    color: var(--tg-theme-text-color, #000000);
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--tg-theme-text-color, #000);
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--tg-theme-hint-color, #888);
+    margin-bottom: 24px;
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tg-theme-hint-color, #888);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 13px 15px;
+    border-radius: 12px;
+    border: 1.5px solid var(--tg-theme-hint-color, #ddd);
+    background: var(--tg-theme-secondary-bg-color, #f5f5f5);
+    color: var(--tg-theme-text-color, #000);
+    font-size: 15px;
+    outline: none;
+    transition: border 0.2s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--tg-theme-button-color, #5288c1);
+  }
+
+  input::placeholder {
+    color: var(--tg-theme-hint-color, #bbb);
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--tg-theme-hint-color, #eee);
+    opacity: 0.3;
+    margin: 20px 0;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--tg-theme-hint-color, #888);
+    margin-bottom: 14px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 15px;
+    border-radius: 14px;
+    border: none;
+    background: var(--tg-theme-button-color, #5288c1);
+    color: var(--tg-theme-button-text-color, #fff);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .btn:active { transform: scale(0.98); opacity: 0.9; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .error {
+    font-size: 12px;
+    color: #ff4444;
+    margin-top: 4px;
+    display: none;
+  }
+
+  .success-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 70vh;
+    text-align: center;
+  }
+
+  .success-icon {
+    font-size: 60px;
+    margin-bottom: 16px;
+  }
+
+  .success-screen h3 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .success-screen p {
+    font-size: 14px;
+    color: var(--tg-theme-hint-color, #888);
+  }
+</style>
+</head>
+<body>
+
+<div id="formScreen">
+  <h2>🛍 Оформить заказ</h2>
+  <p class="subtitle">Заполните форму — мы свяжемся с вами</p>
+
+  <div class="section-title">Ваши данные</div>
+
+  <div class="field">
+    <label>Имя</label>
+    <input type="text" id="name" placeholder="Введите имя">
+    <div class="error" id="err-name">Введите имя</div>
+  </div>
+
+  <div class="field">
+    <label>Телефон</label>
+    <input type="tel" id="phone" placeholder="+998 90 123 45 67">
+    <div class="error" id="err-phone">Введите телефон</div>
+  </div>
+
+  <div class="field">
+    <label>Адрес доставки</label>
+    <input type="text" id="address" placeholder="Город, улица, дом">
+    <div class="error" id="err-address">Введите адрес</div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-title">Товар</div>
+
+  <div class="field">
+    <label>Название товара</label>
+    <input type="text" id="product" placeholder="Что хотите заказать?">
+    <div class="error" id="err-product">Введите название товара</div>
+  </div>
+
+  <button class="btn" id="submitBtn" onclick="submitOrder()">
+    Отправить заказ
+  </button>
+</div>
+
+<div class="success-screen" id="successScreen">
+  <div class="success-icon">✅</div>
+  <h3>Заказ отправлен!</h3>
+  <p>Мы получили ваш заказ и скоро свяжемся с вами.</p>
+</div>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.expand();
+  tg.ready();
+
+  // Автозаполнение имени из Telegram
+  if (tg.initDataUnsafe?.user) {
+    const user = tg.initDataUnsafe.user;
+    const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ');
+    document.getElementById('name').value = fullName;
+  }
+
+  function validate() {
+    let valid = true;
+    const fields = ['name', 'phone', 'address', 'product'];
+    fields.forEach(f => {
+      const val = document.getElementById(f).value.trim();
+      const err = document.getElementById('err-' + f);
+      if (!val) {
+        err.style.display = 'block';
+        valid = false;
+      } else {
+        err.style.display = 'none';
+      }
+    });
+    return valid;
+  }
+
+  function submitOrder() {
+    if (!validate()) return;
+
+    const data = {
+      name: document.getElementById('name').value.trim(),
+      phone: document.getElementById('phone').value.trim(),
+      address: document.getElementById('address').value.trim(),
+      product: document.getElementById('product').value.trim(),
+    };
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Отправка...';
+
+    // Отправляем данные боту
+    tg.sendData(JSON.stringify(data));
+
+    // Показываем экран успеха
+    setTimeout(() => {
+      document.getElementById('formScreen').style.display = 'none';
+      const s = document.getElementById('successScreen');
+      s.style.display = 'flex';
+      setTimeout(() => tg.close(), 2000);
+    }, 500);
+  }
+</script>
+</body>
+</html>
