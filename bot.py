@@ -10,7 +10,7 @@ logging.basicConfig(level=logging.INFO)
 BOT_TOKEN = "8934959167:AAHiCtND7rEz1NlRDpr2rSlDkgR0a2VACPM"
 
 # После деплоя на Railway/Vercel — вставь сюда URL твоей Mini App
-WEBAPP_URL = "https://ТВОЙ_URL_ЗДЕСЬ"
+WEBAPP_URL = "https://ibsss7.github.io/miniapp-order/"
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
